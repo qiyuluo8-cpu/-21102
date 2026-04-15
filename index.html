@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>天際先鋒 (Sky Vanguard) - Deployment</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background-color: #000;
+        color: #fff;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }
+      canvas {
+        display: block;
+      }
+      #ui-container {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        pointer-events: none;
+        user-select: none;
+        width: 250px;
+      }
+      .hud-label {
+        font-size: 11px;
+        color: #00ffff;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        margin-bottom: 2px;
+      }
+      .hud-value {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 12px;
+      }
+      .gauge-container {
+        width: 100%;
+        height: 6px;
+        background: rgba(0, 255, 255, 0.1);
+        border: 1px solid rgba(0, 255, 255, 0.3);
+        margin-bottom: 12px;
+        position: relative;
+        overflow: hidden;
+      }
+      #overdrive-bar {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #00ffff, #fff);
+        box-shadow: 0 0 15px #00ffff;
+      }
+      .overdrive-active {
+        animation: flicker 0.2s infinite;
+      }
+      @keyframes flicker {
+        0%, 100% { opacity: 0.7; }
+        50% { opacity: 1; }
+      }
+
+      /* 啟動畫面與難度選擇 */
+      #start-screen {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        width: 450px;
+        background: rgba(0, 20, 30, 0.85);
+        padding: 40px;
+        border: 1px solid #00ffff;
+        box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border-radius: 4px;
+      }
+      .diff-selector {
+        display: flex;
+        justify-content: space-around;
+        margin: 30px 0;
+      }
+      .diff-btn {
+        background: transparent;
+        border: 1px solid rgba(0, 255, 255, 0.4);
+        color: #4deeea;
+        padding: 10px 15px;
+        cursor: pointer;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        transition: 0.3s;
+        width: 100px;
+      }
+      .diff-btn.active {
+        background: rgba(0, 255, 255, 0.2);
+        border-color: #00ffff;
+        color: #fff;
+        box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+      }
+      .diff-btn:hover {
+        border-color: #00ffff;
+        background: rgba(0, 255, 255, 0.1);
+      }
+      #start-btn {
+        background: #00ffff;
+        border: none;
+        color: #000;
+        padding: 15px 50px;
+        font-size: 20px;
+        font-weight: bold;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 4px;
+        transition: 0.3s;
+        margin-top: 10px;
+      }
+      #start-btn:hover {
+        background: #fff;
+        box-shadow: 0 0 25px #fff;
+      }
+
+      #level-up-announcement, #overdrive-announcement {
+        position: absolute;
+        top: 40%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        pointer-events: none;
+        display: none;
+      }
+      .level-text {
+        font-size: 48px;
+        font-weight: bold;
+        color: #00ffff;
+        text-shadow: 0 0 20px rgba(0, 255, 255, 0.8);
+      }
+      .overdrive-text {
+        font-size: 56px;
+        font-weight: bold;
+        color: #fff;
+        text-shadow: 0 0 30px #00ffff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="ui-container" style="display: none;">
+      <div class="hud-label">Difficulty</div>
+      <div id="hud-diff" class="hud-value">PILOT</div>
+      <div class="hud-label">Mission Level</div>
+      <div id="level" class="hud-value">01</div>
+      <div class="hud-label">Overdrive Resonance</div>
+      <div class="gauge-container"><div id="overdrive-bar"></div></div>
+      <div class="hud-label">Tactical Score</div>
+      <div id="score" class="hud-value">000,000</div>
+      <div class="hud-label">Hull Integrity</div>
+      <div id="hull" class="hud-value">100%</div>
+    </div>
+
+    <div id="start-screen">
+      <h1 style="font-size: 56px; color: #00ffff; margin-bottom: 0; letter-spacing: 5px;">SKY VANGUARD</h1>
+      <p style="font-size: 14px; color: #4deeea; letter-spacing: 8px; margin-bottom: 30px; text-transform: uppercase;">Strategic Deployment</p>
+      
+      <div class="hud-label">Select Difficulty</div>
+      <div class="diff-selector">
+        <button class="diff-btn" data-diff="easy">Cadet</button>
+        <button class="diff-btn active" data-diff="normal">Pilot</button>
+        <button class="diff-btn" data-diff="hard">Ace</button>
+      </div>
+
+      <div id="diff-desc" style="font-size: 13px; color: #aaa; margin-bottom: 30px; line-height: 1.6; height: 40px;">
+        Standard deployment. Balanced enemies and hull integrity.
+      </div>
+
+      <button id="start-btn">ENGAGE</button>
+    </div>
+
+    <div id="game-over" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+      <h1 style="font-size: 64px; color: #ff3366; margin-bottom: 10px;">MISSION FAILED</h1>
+      <button id="restart-btn" style="background: transparent; border: 2px solid #00ffff; color: #00ffff; padding: 10px 30px; cursor: pointer;">RESTART MISSION</button>
+    </div>
+
+    <div id="level-up-announcement"><div class="level-text">LEVEL UP</div></div>
+    <div id="overdrive-announcement"><div class="overdrive-text">OVERDRIVE</div></div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <script>
+      // --- Renderer Class ---
+      class Renderer {
+        constructor(ctx) {
+          this.ctx = ctx;
+          this.width = ctx.canvas.width;
+          this.height = ctx.canvas.height;
+        }
+        resize(width, height) {
+          this.width = width;
+          this.height = height;
+          this.ctx.canvas.width = width;
+          this.ctx.canvas.height = height;
+        }
+        clear() {
+          this.ctx.fillStyle = '#01050a';
+          this.ctx.fillRect(0, 0, this.width, this.height);
+        }
+        drawPlayer(x, y, tilt, isOverdrive) {
+          const { ctx } = this;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(tilt * 0.1);
+          if (isOverdrive) {
+            ctx.shadowBlur = 30; ctx.shadowColor = '#00ffff';
+            ctx.strokeStyle = '#00ffff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 40 + Math.sin(Date.now()*0.01)*5, 0, Math.PI*2); ctx.stroke();
+          }
+          const engineGradient = ctx.createRadialGradient(0, 20, 0, 0, 25, 20);
+          engineGradient.addColorStop(0, isOverdrive ? '#fff' : '#0ff');
+          engineGradient.addColorStop(1, 'transparent');
+          ctx.fillStyle = engineGradient;
+          ctx.beginPath(); ctx.arc(0, 20, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 15; ctx.shadowColor = '#00ffff';
+          ctx.strokeStyle = '#00ffff'; ctx.lineWidth = 2;
+          ctx.fillStyle = '#0a1f2e';
+          ctx.beginPath();
+          ctx.moveTo(0, -25); ctx.lineTo(15, 10); ctx.lineTo(8, 20); ctx.lineTo(-8, 20); ctx.lineTo(-15, 10);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        drawBackground(stars, speedMult = 1) {
+          const { ctx } = this;
+          stars.forEach(star => {
+            const alpha = 0.2 + star.z * 0.8;
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.beginPath(); ctx.arc(star.x, star.y, star.s, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        drawBullet(x, y, color = '#00ffff', size = 1) {
+          this.ctx.save(); this.ctx.translate(x, y);
+          this.ctx.shadowBlur = 10; this.ctx.shadowColor = color;
+          this.ctx.fillStyle = '#fff';
+          this.ctx.beginPath(); this.ctx.ellipse(0, 0, 2*size, 8*size, 0, 0, Math.PI*2); this.ctx.fill();
+          this.ctx.restore();
+        }
+        drawEnemy(x, y, type, hp, maxHP) {
+          this.ctx.save(); this.ctx.translate(x, y);
+          this.ctx.shadowBlur = 10; this.ctx.shadowColor = '#f36';
+          this.ctx.strokeStyle = '#f36'; this.ctx.fillStyle = '#201';
+          this.ctx.beginPath();
+          if (type === 'scout') { this.ctx.moveTo(0, 15); this.ctx.lineTo(12, -8); this.ctx.lineTo(-12, -8); }
+          else { this.ctx.moveTo(0, 20); this.ctx.lineTo(15, 0); this.ctx.lineTo(10, -15); this.ctx.lineTo(-10, -15); this.ctx.lineTo(-15, 0); }
+          this.ctx.closePath(); this.ctx.fill(); this.ctx.stroke();
+          if (hp < maxHP) {
+            this.ctx.fillStyle = '#333'; this.ctx.fillRect(-12, -25, 24, 3);
+            this.ctx.fillStyle = '#f36'; this.ctx.fillRect(-12, -25, (hp/maxHP)*24, 3);
+          }
+          this.ctx.restore();
+        }
+        drawItem(x, y) {
+          this.ctx.save(); this.ctx.translate(x, y); this.ctx.rotate(Date.now()*0.005);
+          this.ctx.shadowBlur = 15; this.ctx.shadowColor = '#0ff';
+          this.ctx.fillStyle = '#0ff';
+          this.ctx.beginPath(); this.ctx.moveTo(0, -6); this.ctx.lineTo(5, 4); this.ctx.lineTo(-5, 4); this.ctx.closePath(); this.ctx.fill();
+          this.ctx.restore();
+        }
+      }
+
+      // --- Game Class ---
+      class Game {
+        constructor() {
+          this.canvas = document.getElementById('game-canvas');
+          this.ctx = this.canvas.getContext('2d');
+          this.renderer = new Renderer(this.ctx);
+          
+          this.dom = {
+            level: document.getElementById('level'),
+            score: document.getElementById('score'),
+            hull: document.getElementById('hull'),
+            overdriveBar: document.getElementById('overdrive-bar'),
+            hudDiff: document.getElementById('hud-diff'),
+            ui: document.getElementById('ui-container'),
+            start: document.getElementById('start-screen'),
+            gameOver: document.getElementById('game-over'),
+            levelUp: document.getElementById('level-up-announcement'),
+            overdriveAnn: document.getElementById('overdrive-announcement'),
+            diffBtns: document.querySelectorAll('.diff-btn'),
+            diffDesc: document.getElementById('diff-desc'),
+            startBtn: document.getElementById('start-btn'),
+            restartBtn: document.getElementById('restart-btn')
+          };
+
+          this.selectedDiff = 'normal';
+          this.setupDifficultyMenu();
+          
+          this.gameState = 'start';
+          this.stars = [];
+          this.initStars();
+          this.resetGameData();
+
+          window.addEventListener('resize', () => this.resize());
+          window.addEventListener('keydown', (e) => this.handleInput(e.code, true));
+          window.addEventListener('keyup', (e) => this.handleInput(e.code, false));
+          this.dom.startBtn.onclick = () => this.startGame();
+          this.dom.restartBtn.onclick = () => this.resetToMenu();
+
+          this.resize();
+          requestAnimationFrame((t) => this.loop(t));
+        }
+
+        setupDifficultyMenu() {
+          const descs = {
+            easy: 'Cadet training. 150% Hull Integrity. Slower enemies and faster progression.',
+            normal: 'Standard deployment. Balanced enemies and hull integrity.',
+            hard: 'Ace combat. 70% Hull Integrity. High enemy density and aggressive AI.'
+          };
+          this.dom.diffBtns.forEach(btn => {
+            btn.onclick = () => {
+              this.dom.diffBtns.forEach(b => b.classList.remove('active'));
+              btn.classList.add('active');
+              this.selectedDiff = btn.dataset.diff;
+              this.dom.diffDesc.innerText = descs[this.selectedDiff];
+            };
+          });
+        }
+
+        initStars() {
+          for (let i = 0; i < 100; i++) this.stars.push({ x: Math.random()*innerWidth, y: Math.random()*innerHeight, z: Math.random(), s: Math.random()*2 });
+        }
+
+        resetGameData() {
+          this.player = { pos: { x: innerWidth/2, y: innerHeight*0.8 }, vel: { x: 0, y: 0 }, hp: 100, maxHP: 100, tilt: 0 };
+          this.score = 0; this.level = 1; this.overdrive = 0; this.isOverdrive = false; this.overdriveTimer = 0;
+          this.bullets = []; this.enemies = []; this.particles = []; this.items = [];
+          this.input = { up: false, down: false, left: false, right: false };
+          this.shootCooldown = 0;
+        }
+
+        startGame() {
+          this.resetGameData();
+          const configs = {
+            easy: { hp: 150, spawnBase: 0.015, speedMult: 0.8, req: 2000 },
+            normal: { hp: 100, spawnBase: 0.02, speedMult: 1.0, req: 3000 },
+            hard: { hp: 70, spawnBase: 0.035, speedMult: 1.3, req: 5000 }
+          };
+          const cfg = configs[this.selectedDiff];
+          this.player.hp = this.player.maxHP = cfg.hp;
+          this.difficulty = { ...cfg };
+          
+          this.gameState = 'playing';
+          this.dom.start.style.display = 'none';
+          this.dom.ui.style.display = 'block';
+          this.dom.hudDiff.innerText = this.selectedDiff.toUpperCase();
+        }
+
+        resetToMenu() {
+          this.gameState = 'start';
+          this.dom.gameOver.style.display = 'none';
+          this.dom.start.style.display = 'block';
+          this.dom.ui.style.display = 'none';
+        }
+
+        handleInput(code, isPressed) {
+          if (code === 'ArrowUp' || code === 'KeyW') this.input.up = isPressed;
+          if (code === 'ArrowDown' || code === 'KeyS') this.input.down = isPressed;
+          if (code === 'ArrowLeft' || code === 'KeyA') this.input.left = isPressed;
+          if (code === 'ArrowRight' || code === 'KeyD') this.input.right = isPressed;
+          if (isPressed && code === 'Space') this.shoot();
+        }
+
+        shoot() {
+          if (this.shootCooldown > 0 || this.gameState !== 'playing') return;
+          const count = this.isOverdrive ? 3 : 1;
+          for(let i=0; i<count; i++) {
+            this.bullets.push({ x: this.player.pos.x, y: this.player.pos.y-20, vx: count>1 ? (i-1)*4 : 0, vy: -15, fromPlayer: true, size: this.isOverdrive ? 1.5 : 1 });
+          }
+          this.shootCooldown = this.isOverdrive ? 6 : 10;
+        }
+
+        update() {
+          // 背景星空
+          this.stars.forEach(s => {
+            s.y += (0.5 + s.z*5) * (this.isOverdrive ? 3 : 1);
+            if (s.y > this.renderer.height) { s.y = -10; s.x = Math.random()*this.renderer.width; }
+          });
+
+          if (this.gameState !== 'playing') return;
+
+          // 玩家移動
+          const maxS = this.isOverdrive ? 12 : 8;
+          if (this.input.left) this.player.vel.x -= 0.5; if (this.input.right) this.player.vel.x += 0.5;
+          if (this.input.up) this.player.vel.y -= 0.5; if (this.input.down) this.player.vel.y += 0.5;
+          this.player.vel.x *= 0.92; this.player.vel.y *= 0.92;
+          this.player.pos.x = Math.max(30, Math.min(this.renderer.width-30, this.player.pos.x + this.player.vel.x));
+          this.player.pos.y = Math.max(30, Math.min(this.renderer.height-30, this.player.pos.y + this.player.vel.y));
+          this.player.tilt = this.player.vel.x * 0.15;
+          if (this.shootCooldown > 0) this.shootCooldown--;
+
+          // 超載邏輯
+          if (this.isOverdrive) {
+            this.overdriveTimer--;
+            this.overdrive = (this.overdriveTimer/480)*100;
+            if (this.overdriveTimer <= 0) { this.isOverdrive = false; this.dom.overdriveAnn.style.display = 'none'; }
+          }
+
+          // 生成敵人
+          if (Math.random() < this.difficulty.spawnBase + (this.level*0.005)) {
+            const type = Math.random() < 0.3 + (this.level*0.05) ? 'fighter' : 'scout';
+            const mhp = type === 'scout' ? 1 : 3 + Math.floor(this.level/2);
+            this.enemies.push({ x: Math.random()*(innerWidth-60)+30, y: -50, type, hp: mhp, maxHP: mhp, vy: (2 + Math.random()*3)*this.difficulty.speedMult });
+          }
+
+          // 碰撞與更新
+          this.bullets = this.bullets.filter(b => {
+            b.x += b.vx || 0; b.y += b.vy;
+            return b.y > -50 && b.y < this.renderer.height+50;
+          });
+
+          this.items = this.items.filter(it => {
+            it.y += 3;
+            const d = Math.sqrt((it.x-this.player.pos.x)**2 + (it.y-this.player.pos.y)**2);
+            if (d < 40) {
+              if (!this.isOverdrive) { this.overdrive += 8; if(this.overdrive>=100) { this.isOverdrive=true; this.overdriveTimer=480; this.dom.overdriveAnn.style.display='block'; } }
+              return false;
+            }
+            return it.y < this.renderer.height;
+          });
+
+          this.enemies = this.enemies.filter(e => {
+            e.y += e.vy;
+            this.bullets.forEach(b => {
+              if (b.fromPlayer && Math.sqrt((b.x-e.x)**2 + (b.y-e.y)**2) < 25) {
+                e.hp--; b.y = -1000;
+                if (e.hp<=0) { this.score += (e.type==='scout'?100:300); this.items.push({x:e.x, y:e.y}); }
+              }
+            });
+            if (!this.isOverdrive && Math.sqrt((e.x-this.player.pos.x)**2 + (e.y-this.player.pos.y)**2) < 30) {
+              this.player.hp -= 20; e.hp = 0;
+              if (this.player.hp <= 0) { this.gameState = 'gameover'; this.dom.gameOver.style.display = 'block'; }
+            }
+            return e.y < this.renderer.height+50 && e.hp > 0;
+          });
+
+          // UI 更新
+          if (this.score >= this.difficulty.req * this.level) { this.level++; this.dom.levelUp.style.display='block'; setTimeout(()=>this.dom.levelUp.style.display='none', 2000); }
+          this.dom.level.innerText = this.level.toString().padStart(2, '0');
+          this.dom.score.innerText = this.score.toString().padStart(6, '0');
+          this.dom.hull.innerText = `${Math.max(0, Math.floor(this.player.hp))}%`;
+          this.dom.overdriveBar.style.width = `${this.overdrive}%`;
+          this.dom.overdriveBar.className = this.isOverdrive ? 'overdrive-active' : '';
+        }
+
+        resize() { this.renderer.resize(innerWidth, innerHeight); }
+
+        loop() {
+          this.update();
+          this.renderer.clear();
+          this.renderer.drawBackground(this.stars, this.isOverdrive ? 3 : 1);
+          this.items.forEach(it => this.renderer.drawItem(it.x, it.y));
+          this.bullets.forEach(b => this.renderer.drawBullet(b.x, b.y, b.fromPlayer?'#0ff':'#f36', b.size));
+          this.enemies.forEach(e => this.renderer.drawEnemy(e.x, e.y, e.type, e.hp, e.maxHP));
+          if (this.player.hp > 0) this.renderer.drawPlayer(this.player.pos.x, this.player.pos.y, this.player.tilt, this.isOverdrive);
+          requestAnimationFrame(() => this.loop());
+        }
+      }
+
+      window.onload = () => new Game();
+    </script>
+  </body>
+</html>
